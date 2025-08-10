@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Luna Boutique — Tendances féminines</title>
+  <meta name="description" content="Boutique girly minimaliste : accueil attractif, fiches produits et panier avec redirection vers checkout. Intégration fournisseur via webhook ou Shopify." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      /* Palette douce, girly & neutre */
+      --bg:#faf8f7;           /* ivoire rosé */
+      --paper:#ffffff;        /* blanc carte */
+      --ink:#322f2f;          /* encre */
+      --muted:#7b7571;        /* texte secondaire */
+      --line:#ece7e5;         /* bordures */
+      --accent:#eac7d1;       /* blush */
+      --accent-2:#d2b9b0;     /* taupe rosé */
+      --accent-3:#f4dce3;     /* rose pâle */
+      --cta:#c3839d;          /* bouton */
+      --cta-hover:#b46f8f;    /* hover */
+      --radius:18px; --shadow:0 10px 28px rgba(50,47,47,.08);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0; background:linear-gradient(180deg, #fff, var(--bg) 60%); color:var(--ink); font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+    img{max-width:100%; display:block}
+    a{color:inherit; text-decoration:none}
+    .wrap{max-width:1100px; margin:0 auto; padding:20px}
+
+    /* Nav */
+    header{position:sticky; top:0; z-index:40; background:rgba(255,255,255,.7); backdrop-filter:blur(8px); border-bottom:1px solid var(--line)}
+    .nav{display:flex; gap:12px; align-items:center; justify-content:space-between}
+    .brand{display:flex; gap:10px; align-items:center}
+    .badge{width:34px; height:34px; border-radius:12px; display:grid; place-items:center; background:linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow:var(--shadow)}
+    .brand b{font-family:Poppins,Inter,sans-serif; letter-spacing:.3px}
+    .nav a, .nav button{font-weight:600}
+    .btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:12px 16px; border-radius:999px; border:1px solid var(--line); background:var(--paper); box-shadow:var(--shadow); cursor:pointer}
+    .btn.primary{background:var(--cta); color:#fff; border-color:transparent}
+    .btn.primary:hover{background:var(--cta-hover)}
+    .btn.ghost{background:transparent}
+
+    /* Hero */
+    .hero{padding:28px 0}
+    .hero .grid{display:grid; grid-template-columns:1.1fr .9fr; gap:24px}
+    .title{font-family:Poppins,Inter,sans-serif; font-size:clamp(28px,3.6vw,46px); line-height:1.05; margin:8px 0}
+    .lead{color:var(--muted)}
+    .hero-card{background:var(--paper); border:1px solid var(--line); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow)}
+
+    /* Sections */
+    section{margin:28px 0}
+    h2{font-family:Poppins,Inter,sans-serif; margin:0 0 10px}
+
+    /* Grille produits */
+    .grid{display:grid; grid-template-columns:repeat(12,1fr); gap:14px}
+    .card{grid-column:span 4; background:var(--paper); border:1px solid var(--line); border-radius:16px; overflow:hidden; box-shadow:var(--shadow); display:flex; flex-direction:column}
+    .card .body{padding:14px; display:flex; gap:10px; flex-direction:column}
+    .price{display:flex; align-items:baseline; gap:8px}
+    .price b{font-size:20px}
+    .price s{color:#9a918d}
+    .tags{display:flex; gap:8px; flex-wrap:wrap}
+    .chip{padding:6px 10px; border-radius:999px; border:1px solid var(--line); background:var(--bg); color:#6d6662; font-size:12px}
+
+    /* Bannières */
+    .banner{background:linear-gradient(180deg, var(--accent-3), #fff); border:1px dashed var(--accent-2); border-radius:16px; padding:14px}
+
+    /* Footer */
+    footer{border-top:1px solid var(--line); background:#fff}
+
+    /* Pages (SPA) */
+    .page{display:none}
+    .page.active{display:block}
+
+    /* Panier */
+    .cart-line{display:grid; grid-template-columns:64px 1fr auto; gap:10px; align-items:center; padding:12px 0; border-bottom:1px dashed var(--line)}
+    .qty{display:inline-flex; align-items:center; gap:8px; border:1px solid var(--line); border-radius:999px; padding:4px 8px}
+    .qty button{background:transparent; border:0; font-size:18px; cursor:pointer}
+
+    /* Responsive */
+    @media (max-width: 960px){
+      .hero .grid{grid-template-columns:1fr}
+      .card{grid-column:span 6}
+    }
+    @media (max-width: 640px){
+      .card{grid-column:span 12}
+      .btn{padding:11px 14px}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="#/">
+        <span class="badge">✨</span>
+        <b>Luna Boutique</b>
+      </a>
+      <nav style="display:flex; gap:8px; align-items:center">
+        <a class="btn ghost" href="#/">Accueil</a>
+        <a class="btn ghost" href="#/catalogue">Catalogue</a>
+        <a class="btn" id="goCart" href="#/panier">Panier (<span id="cartCount">0</span>)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Accueil -->
+    <section id="home" class="page active">
+      <div class="hero">
+        <div class="grid">
+          <div>
+            <div class="chip">Nouveautés & best‑sellers</div>
+            <h1 class="title">Des essentiels beauté et bien‑être, choisis pour vous.</h1>
+            <p class="lead">Une sélection minimaliste, girly et efficace. Livraison suivie, retours faciles. Ajoutez au panier en un clic, on s’occupe du reste.</p>
+            <div style="display:flex; gap:10px; margin:14px 0 0">
+              <a class="btn primary" href="#/catalogue">Découvrir les produits</a>
+              <a class="btn" href="#/panier">Voir mon panier</a>
+            </div>
+            <div class="banner" style="margin-top:14px">
+              <b>🎁 Offre de lancement :</b> -10% dès 2 articles (appliqué au paiement).
+            </div>
+          </div>
+          <div class="hero-card">
+            <img alt="Moodboard produits" src="https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?q=80&w=1400&auto=format&fit=crop" />
+            <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap">
+              <span class="chip">Paiement sécurisé</span>
+              <span class="chip">Expédition 24‑48h</span>
+              <span class="chip">Suivi colis</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h2>Nos 3 best‑sellers féminins</h2>
+      <div id="homeGrid" class="grid"></div>
+    </section>
+
+    <!-- Catalogue (même cartes) -->
+    <section id="catalogue" class="page">
+      <h2>Catalogue</h2>
+      <p class="lead">Trois produits qui cartonnent en ce moment, simples à offrir et à utiliser.</p>
+      <div id="catalogGrid" class="grid"></div>
+    </section>
+
+    <!-- Page produit -->
+    <section id="product" class="page">
+      <div id="productView"></div>
+    </section>
+
+    <!-- Panier -->
+    <section id="cart" class="page">
+      <h2>Mon panier</h2>
+      <div id="cartBox"></div>
+      <div id="cartSummary" style="margin-top:14px"></div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap" style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:14px 0">
+      <div>© <span id="year"></span> Luna Boutique</div>
+      <div style="display:flex; gap:8px; align-items:center">
+        <a class="chip" href="#">Retours & remboursements</a>
+        <a class="chip" href="#">Contact</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // =====================================
+    // CONFIG — Choisissez votre méthode
+    // =====================================
+    const CONFIG = {
+      MODE: 'SHOPIFY', // 'SHOPIFY' ou 'WEBHOOK'
+      SHOP_DOMAIN: 'votre-boutique.myshopify.com', // si MODE=SHOPIFY
+      VARIANTS: { // map id produit -> variantId Shopify
+        'ice-roller': '1234567890',
+        'silk-curler': '2345678901',
+        'led-mirror': '3456789012'
+      },
+      SUPPLIER_WEBHOOK: 'https://hooks.zapier.com/hooks/catch/xxxx/yyyy', // si MODE=WEBHOOK (Zapier/Make -> Zendrop/AutoDS)
+      CURRENCY: 'EUR', LOCALE: 'fr-FR'
+    };
+
+    // =====================================
+    // Données — 3 produits féminins best‑sellers
+    // (images libres/illustratives Unsplash)
+    // =====================================
+    const PRODUCTS = [
+      {
+        id: 'ice-roller',
+        title: 'Ice Roller visage – GlowIce™',
+        desc: 'Décongestionne, resserre les pores et illumine le teint en 60 secondes. Parfait le matin et avant maquillage.',
+        bullets: ['Acier inoxydable', 'Effet fraîcheur immédiat', 'Idéal peaux sensibles'],
+        image: 'https://images.unsplash.com/photo-1542831371-29b0f74f9713?q=80&w=1400&auto=format&fit=crop',
+        price: 19.90, compareAt: 29.90, rating: 4.8, tags:['beauté','routine','viral']
+      },
+      {
+        id: 'silk-curler',
+        title: 'Boucleur sans chaleur – SilkCurl™',
+        desc: 'Belles ondulations sans abîmer les cheveux. Se pose en 2 minutes, résultat naturel au réveil.',
+        bullets: ['Sans chaleur', 'Satin doux', 'Convient cheveux mi‑longs à longs'],
+        image: 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=1400&auto=format&fit=crop',
+        price: 24.90, compareAt: 39.90, rating: 4.7, tags:['cheveux','bien‑être']
+      },
+      {
+        id: 'led-mirror',
+        title: 'Miroir LED compact – LumiGlow™',
+        desc: 'Éclairage uniforme pour retouches parfaites partout. Format poche, rechargeable USB.',
+        bullets: ['3 intensités', 'Rechargeable USB‑C', 'Ultra‑léger'],
+        image: 'https://images.unsplash.com/photo-1512496015851-a90fb38ba796?q=80&w=1400&auto=format&fit=crop',
+        price: 21.90, compareAt: 34.90, rating: 4.6, tags:['maquillage','accessoire']
+      }
+    ];
+
+    // =====================================
+    // Helpers & état
+    // =====================================
+    const format€ = n => n.toLocaleString(CONFIG.LOCALE,{style:'currency',currency:CONFIG.CURRENCY});
+    const el = (q,root=document)=>root.querySelector(q);
+    const els = (q,root=document)=>Array.from(root.querySelectorAll(q));
+    const state = { cart: load('luna.cart', []), route: '#/' };
+
+    function save(key,val){ localStorage.setItem(key, JSON.stringify(val)); }
+    function load(key,def){ try{ return JSON.parse(localStorage.getItem(key)||JSON.stringify(def)); }catch(e){ return def; } }
+
+    // =====================================
+    // Routing (SPA simple): #/, #/catalogue, #/produit/:id, #/panier
+    // =====================================
+    function setRoute(hash){ state.route = hash || '#/'; renderRoute(); }
+    function renderRoute(){
+      els('.page').forEach(p=>p.classList.remove('active'));
+      if(state.route.startsWith('#/produit/')){
+        const id = state.route.split('#/produit/')[1];
+        renderProductPage(id);
+        el('#product').classList.add('active');
+      } else if(state.route.startsWith('#/catalogue')){
+        el('#catalogue').classList.add('active');
+      } else if(state.route.startsWith('#/panier')){
+        renderCart();
+        el('#cart').classList.add('active');
+      } else {
+        el('#home').classList.add('active');
+      }
+      updateCount();
+    }
+
+    window.addEventListener('hashchange', ()=>setRoute(location.hash));
+
+    // =====================================
+    // Rendu cartes produits
+    // =====================================
+    function productCard(p){
+      const card = document.createElement('article');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="img"><img alt="${p.title}" src="${p.image}"></div>
+        <div class="body">
+          <div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start">
+            <h3 style="margin:0">${p.title}</h3>
+            <div style="color:#b9839f">${'★'.repeat(5)} <span style="color:#9a918d">(${p.rating})</span></div>
+          </div>
+          <p style="color:var(--muted); margin:0">${p.desc}</p>
+          <div class="price"><b>${format€(p.price)}</b> <s>${format€(p.compareAt)}</s></div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap">
+            <a class="btn primary" href="#/produit/${p.id}">Voir</a>
+            <button class="btn" data-add="${p.id}">Ajouter</button>
+          </div>
+          <div class="tags">${p.tags.map(t=>`<span class='chip'>${t}</span>`).join('')}</div>
+        </div>`;
+      card.querySelector('[data-add]').onclick = ()=>addToCart(p.id);
+      return card;
+    }
+
+    function renderHome(){
+      const g = el('#homeGrid'); g.innerHTML = ''; PRODUCTS.forEach(p=>g.appendChild(productCard(p)));
+    }
+    function renderCatalog(){
+      const g = el('#catalogGrid'); g.innerHTML = ''; PRODUCTS.forEach(p=>g.appendChild(productCard(p)));
+    }
+
+    // =====================================
+    // Page produit
+    // =====================================
+    function renderProductPage(id){
+      const p = PRODUCTS.find(x=>x.id===id);
+      const box = el('#productView');
+      if(!p){ box.innerHTML = `<div class='banner'>Produit introuvable.</div>`; return; }
+      box.innerHTML = `
+        <div class="card" style="grid-column:span 12; padding:0">
+          <div class="grid" style="gap:0">
+            <div style="grid-column:span 6; border-right:1px solid var(--line)">
+              <img alt="${p.title}" src="${p.image}">
+            </div>
+            <div style="grid-column:span 6; padding:16px">
+              <div class="chip">En stock • Livraison suivie</div>
+              <h2 style="margin:8px 0">${p.title}</h2>
+              <div class="price"><b>${format€(p.price)}</b> <s>${format€(p.compareAt)}</s></div>
+              <p style="color:var(--muted)">${p.desc}</p>
+              <ul style="margin:0 0 12px 18px; color:var(--muted)">
+                ${p.bullets.map(b=>`<li>${b}</li>`).join('')}
+              </ul>
+              <div style="display:flex; gap:8px; flex-wrap:wrap">
+                <button class="btn primary" data-buy="${p.id}">Ajouter au panier</button>
+                <a class="btn" href="#/panier">Voir le panier</a>
+              </div>
+              <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap">
+                <span class="chip">Retours 14 jours</span>
+                <span class="chip">Paiement sécurisé</span>
+                <span class="chip">SAV 7j/7</span>
+              </div>
+            </div>
+          </div>
+        </div>`;
+      const buy = box.querySelector('[data-buy]'); if(buy) buy.onclick = ()=>{ addToCart(p.id); location.hash = '#/panier'; };
+    }
+
+    // =====================================
+    // Panier
+    // =====================================
+    function updateCount(){ el('#cartCount').textContent = state.cart.reduce((s,i)=>s+i.qty,0); }
+    function addToCart(id){ const it = state.cart.find(x=>x.id===id); if(it) it.qty++; else state.cart.push({id, qty:1}); save('luna.cart', state.cart); updateCount(); }
+    function setQty(id,delta){ const it = state.cart.find(x=>x.id===id); if(!it) return; it.qty += delta; if(it.qty<=0) state.cart = state.cart.filter(x=>x.id!==id); save('luna.cart', state.cart); renderCart(); updateCount(); }
+    function removeLine(id){ state.cart = state.cart.filter(x=>x.id!==id); save('luna.cart', state.cart); renderCart(); updateCount(); }
+
+    function cartLines(){
+      return state.cart.map(ci=>{ const p = PRODUCTS.find(x=>x.id===ci.id); return { ...p, qty: ci.qty, line: p.price*ci.qty }; });
+    }
+    function cartTotal(){ return cartLines().reduce((s,l)=>s+l.line,0); }
+
+    function renderCart(){
+      const box = el('#cartBox'); const sum = el('#cartSummary');
+      const lines = cartLines();
+      if(!lines.length){ box.innerHTML = `<div class='banner'><b>Votre panier est vide.</b> Découvrez nos best‑sellers sur la page <a href='#/catalogue'>catalogue</a>.</div>`; sum.innerHTML=''; return; }
+      box.innerHTML = '';
+      lines.forEach(l=>{
+        const row = document.createElement('div'); row.className='cart-line';
+        row.innerHTML = `
+          <img src='${l.image}' alt='${l.title}' style='width:64px; height:64px; object-fit:cover; border-radius:12px; border:1px solid var(--line)'>
+          <div>
+            <b>${l.title}</b>
+            <div class='qty' style='margin-top:6px'>
+              <button data-dec='${l.id}'>−</button>
+              <span>${l.qty}</span>
+              <button data-inc='${l.id}'>+</button>
+              <button class='btn' style='padding:6px 10px' data-del='${l.id}'>Retirer</button>
+            </div>
+          </div>
+          <div><b>${format€(l.line)}</b></div>`;
+        row.querySelector('[data-inc]').onclick = ()=>setQty(l.id,+1);
+        row.querySelector('[data-dec]').onclick = ()=>setQty(l.id,-1);
+        row.querySelector('[data-del]').onclick = ()=>removeLine(l.id);
+        box.appendChild(row);
+      });
+      const total = cartTotal();
+      sum.innerHTML = `
+        <div class='card' style='padding:14px'>
+          <div style='display:flex; justify-content:space-between'><span>Sous‑total</span><b>${format€(total)}</b></div>
+          <small style='color:var(--muted)'>Les frais de livraison et remises s'appliquent au paiement.</small>
+          <div style='display:flex; gap:8px; margin-top:10px; flex-wrap:wrap'>
+            <button class='btn primary' id='checkoutBtn'>Passer la commande</button>
+            <a class='btn' href='#/catalogue'>Ajouter d'autres articles</a>
+          </div>
+        </div>`;
+      const ck = el('#checkoutBtn'); if(ck) ck.onclick = checkout;
+    }
+
+    // =====================================
+    // Checkout — 2 modes
+    // SHOPIFY: redirige vers /cart/variant:qty,variant:qty
+    // WEBHOOK: envoie le panier en JSON à un webhook (Zapier/Make -> AutoDS/Zendrop)
+    // =====================================
+    function checkout(){
+      if(CONFIG.MODE==='SHOPIFY'){
+        const parts = state.cart.map(ci=>`${CONFIG.VARIANTS[ci.id]||''}:${ci.qty}`).filter(Boolean);
+        if(!parts.length){ alert('IDs Shopify manquants. Ajoutez vos variantId dans CONFIG.VARIANTS.'); return; }
+        const url = `https://${CONFIG.SHOP_DOMAIN}/cart/${parts.join(',')}`;
+        location.href = url; // redirection vers checkout Shopify
+      } else if(CONFIG.MODE==='WEBHOOK'){
+        const order = {
+          createdAt: new Date().toISOString(),
+          currency: CONFIG.CURRENCY,
+          items: cartLines().map(l=>({id:l.id, title:l.title, qty:l.qty, price:l.price})),
+          total: cartTotal()
+        };
+        fetch(CONFIG.SUPPLIER_WEBHOOK, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(order)})
+          .then(()=> alert('Commande transmise au fournisseur. Vous pouvez ajouter un lien de paiement Stripe dans l’e‑mail de confirmation.'))
+          .catch(()=> alert('Impossible d\'envoyer au fournisseur. Vérifiez SUPPLIER_WEBHOOK.'));
+      }
+    }
+
+    // =====================================
+    // Init
+    // =====================================
+    function init(){
+      el('#year').textContent = new Date().getFullYear();
+      el('#goCart').onclick = ()=>{ location.hash = '#/panier'; };
+      renderHome(); renderCatalog(); renderCart(); updateCount();
+      setRoute(location.hash||'#/');
+    }
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
